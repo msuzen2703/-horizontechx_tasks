@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator</title>
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Poppins', 'Segoe UI', Roboto, Arial, sans-serif;
+    background: #e8ecf1;
+  }
+
+  .calculator {
+    width: 360px;
+    background: #e8ecf1;
+    border-radius: 32px;
+    padding: 26px;
+    box-shadow:
+      12px 12px 24px #c5c9ce,
+      -12px -12px 24px #ffffff;
+  }
+
+  .display {
+    background: #e8ecf1;
+    border-radius: 20px;
+    padding: 26px 20px;
+    margin-bottom: 24px;
+    text-align: right;
+    overflow: hidden;
+    box-shadow:
+      inset 6px 6px 12px #c5c9ce,
+      inset -6px -6px 12px #ffffff;
+  }
+
+  .display .previous {
+    font-size: 15px;
+    color: #9aa3ad;
+    min-height: 20px;
+    word-wrap: break-word;
+    letter-spacing: 0.5px;
+  }
+
+  .display .current {
+    font-size: 40px;
+    color: #4a5568;
+    font-weight: 600;
+    min-height: 48px;
+    word-wrap: break-word;
+    word-break: break-all;
+  }
+
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  button {
+    border: none;
+    outline: none;
+    border-radius: 18px;
+    font-size: 20px;
+    padding: 20px 0;
+    cursor: pointer;
+    background: #e8ecf1;
+    color: #4a5568;
+    font-family: inherit;
+    font-weight: 600;
+    box-shadow:
+      6px 6px 12px #c5c9ce,
+      -6px -6px 12px #ffffff;
+    transition: box-shadow 0.15s ease, transform 0.08s ease, color 0.15s ease;
+  }
+
+  button:hover {
+    box-shadow:
+      8px 8px 16px #c5c9ce,
+      -8px -8px 16px #ffffff;
+  }
+
+  button:active {
+    box-shadow:
+      inset 4px 4px 8px #c5c9ce,
+      inset -4px -4px 8px #ffffff;
+    transform: scale(0.97);
+  }
+
+  .operator {
+    color: #ff8fa3;
+  }
+
+  .equals {
+    background: linear-gradient(135deg, #ff9eb5, #ff7096);
+    color: #ffffff;
+    box-shadow:
+      6px 6px 12px #c5c9ce,
+      -6px -6px 12px #ffffff,
+      0 6px 14px rgba(255, 112, 150, 0.35);
+  }
+
+  .equals:active {
+    box-shadow:
+      inset 4px 4px 8px #d95d80,
+      inset -4px -4px 8px #ff9eb5;
+  }
+
+  .clear, .delete {
+    color: #8ecae6;
+  }
+
+  .clear {
+    color: #5fb8dc;
+  }
+
+  .span-two {
+    grid-column: span 2;
+  }
+
+  .active-op {
+    background: linear-gradient(135deg, #ffd1dc, #ffe3ea);
+    box-shadow:
+      inset 4px 4px 8px #c5c9ce,
+      inset -4px -4px 8px #ffffff;
+  }
+</style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="display">
+    <div class="previous" id="previous-operand"></div>
+    <div class="current" id="current-operand">0</div>
+  </div>
+
+  <div class="buttons">
+    <button class="clear span-two" data-action="clear">AC</button>
+    <button class="delete" data-action="delete">DEL</button>
+    <button class="operator" data-action="operator" data-value="÷">÷</button>
+
+    <button data-number="7">7</button>
+    <button data-number="8">8</button>
+    <button data-number="9">9</button>
+    <button class="operator" data-action="operator" data-value="×">×</button>
+
+    <button data-number="4">4</button>
+    <button data-number="5">5</button>
+    <button data-number="6">6</button>
+    <button class="operator" data-action="operator" data-value="−">−</button>
+
+    <button data-number="1">1</button>
+    <button data-number="2">2</button>
+    <button data-number="3">3</button>
+    <button class="operator" data-action="operator" data-value="+">+</button>
+
+    <button data-number="0" class="span-two">0</button>
+    <button data-number=".">.</button>
+    <button class="equals" data-action="equals">=</button>
+  </div>
+</div>
+
+<script>
+  const previousOperandEl = document.getElementById('previous-operand');
+  const currentOperandEl = document.getElementById('current-operand');
+
+  let currentOperand = '0';
+  let previousOperand = '';
+  let operation = undefined;
+  let resetNext = false;
+
+  function updateDisplay() {
+    currentOperandEl.textContent = currentOperand;
+    previousOperandEl.textContent = operation
+      ? `${previousOperand} ${operation}`
+      : previousOperand;
+
+    document.querySelectorAll('.operator').forEach(btn => {
+      btn.classList.toggle('active-op', btn.dataset.value === operation);
+    });
+  }
+
+  function appendNumber(number) {
+    if (currentOperand === '0' || resetNext) {
+      currentOperand = resetNext ? '' : '';
+      resetNext = false;
+    }
+    if (number === '.' && currentOperand.includes('.')) return;
+    if (currentOperand === '' && number === '.') {
+      currentOperand = '0.';
+      return;
+    }
+    currentOperand = currentOperand === '0' ? number : currentOperand + number;
+    if (currentOperand === '') currentOperand = number;
+  }
+
+  function chooseOperation(op) {
+    if (currentOperand === '' && previousOperand === '') return;
+
+    if (previousOperand !== '' && !resetNext) {
+      compute();
+    }
+
+    operation = op;
+    previousOperand = currentOperand;
+    resetNext = true;
+  }
+
+  function compute() {
+    let result;
+    const prev = parseFloat(previousOperand);
+    const curr = parseFloat(currentOperand);
+    if (isNaN(prev) || isNaN(curr)) return;
+
+    switch (operation) {
+      case '+':
+        result = prev + curr;
+        break;
+      case '−':
+        result = prev - curr;
+        break;
+      case '×':
+        result = prev * curr;
+        break;
+      case '÷':
+        result = curr === 0 ? 'Error' : prev / curr;
+        break;
+      default:
+        return;
+    }
+
+    currentOperand = result === 'Error' ? 'Error' : roundResult(result).toString();
+    operation = undefined;
+    previousOperand = '';
+    resetNext = true;
+  }
+
+  function roundResult(num) {
+    return Math.round((num + Number.EPSILON) * 1e10) / 1e10;
+  }
+
+  function clearAll() {
+    currentOperand = '0';
+    previousOperand = '';
+    operation = undefined;
+    resetNext = false;
+  }
+
+  function deleteLast() {
+    if (currentOperand.length === 1 || currentOperand === 'Error') {
+      currentOperand = '0';
+    } else {
+      currentOperand = currentOperand.slice(0, -1);
+    }
+  }
+
+  document.querySelectorAll('[data-number]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (currentOperand === 'Error') currentOperand = '0';
+      appendNumber(button.dataset.number);
+      updateDisplay();
+    });
+  });
+
+  document.querySelectorAll('[data-action="operator"]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (currentOperand === 'Error') return;
+      chooseOperation(button.dataset.value);
+      updateDisplay();
+    });
+  });
+
+  document.querySelector('[data-action="equals"]').addEventListener('click', () => {
+    compute();
+    updateDisplay();
+  });
+
+  document.querySelector('[data-action="clear"]').addEventListener('click', () => {
+    clearAll();
+    updateDisplay();
+  });
+
+  document.querySelector('[data-action="delete"]').addEventListener('click', () => {
+    deleteLast();
+    updateDisplay();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') {
+      if (currentOperand === 'Error') currentOperand = '0';
+      appendNumber(e.key);
+      updateDisplay();
+    } else if (e.key === '.') {
+      appendNumber('.');
+      updateDisplay();
+    } else if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') {
+      if (currentOperand === 'Error') return;
+      const map = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+      chooseOperation(map[e.key]);
+      updateDisplay();
+    } else if (e.key === 'Enter' || e.key === '=') {
+      e.preventDefault();
+      compute();
+      updateDisplay();
+    } else if (e.key === 'Backspace') {
+      deleteLast();
+      updateDisplay();
+    } else if (e.key === 'Escape') {
+      clearAll();
+      updateDisplay();
+    }
+  });
+
+  updateDisplay();
+</script>
+
+</body>
+</html>

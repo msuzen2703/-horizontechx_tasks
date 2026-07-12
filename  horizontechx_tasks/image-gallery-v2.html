@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gallery — Editorial</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap');
+
+  :root{
+    --paper:#f6f1e9;
+    --paper-2:#efe7d8;
+    --ink:#22201c;
+    --ink-soft:#6b665c;
+    --line:#d8cfbd;
+    --accent:#a8482f;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'Jost',sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+    padding:0 0 80px;
+  }
+
+  header{
+    text-align:center;
+    padding:60px 20px 40px;
+    border-bottom:1px solid var(--line);
+  }
+  header .eyebrow{
+    font-size:.72rem;
+    letter-spacing:4px;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:14px;
+    display:block;
+  }
+  header h1{
+    font-family:'Playfair Display',serif;
+    font-weight:700;
+    font-size:clamp(2.2rem,6vw,3.6rem);
+    letter-spacing:.5px;
+  }
+  header p{
+    color:var(--ink-soft);
+    margin-top:10px;
+    font-size:.95rem;
+    font-style:italic;
+    font-family:'Playfair Display',serif;
+  }
+
+  .filters{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:0;
+    margin:36px auto 44px;
+    max-width:700px;
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+  }
+  .filter-btn{
+    flex:1;
+    min-width:110px;
+    background:transparent;
+    color:var(--ink-soft);
+    border:none;
+    border-right:1px solid var(--line);
+    padding:14px 10px;
+    cursor:pointer;
+    font-family:'Jost',sans-serif;
+    font-size:.78rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    transition:all .3s ease;
+  }
+  .filter-btn:last-child{border-right:none;}
+  .filter-btn:hover{background:var(--paper-2);color:var(--ink);}
+  .filter-btn.active{
+    background:var(--ink);
+    color:var(--paper);
+  }
+
+  .gallery{
+    columns:4 260px;
+    column-gap:22px;
+    max-width:1300px;
+    margin:0 auto;
+    padding:0 24px;
+  }
+  @media (max-width:900px){ .gallery{columns:2 220px;} }
+  @media (max-width:520px){ .gallery{columns:1;} }
+
+  .card{
+    break-inside:avoid;
+    margin-bottom:22px;
+    position:relative;
+    cursor:pointer;
+    background:var(--paper-2);
+    border:1px solid var(--line);
+    opacity:0;
+    transform:translateY(14px);
+    animation:fadeUp .6s forwards;
+    overflow:hidden;
+  }
+  @keyframes fadeUp{to{opacity:1;transform:translateY(0);}}
+  .card.hidden{display:none;}
+
+  .card .img-wrap{
+    overflow:hidden;
+    position:relative;
+  }
+  .card img{
+    width:100%;
+    display:block;
+    filter:grayscale(45%) contrast(1.02) brightness(.98);
+    transition:transform .7s cubic-bezier(.2,.8,.2,1), filter .5s ease;
+  }
+  .card:hover img{
+    transform:scale(1.06);
+    filter:grayscale(0%) contrast(1.05) brightness(1);
+  }
+  .card .img-wrap::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    border:1px solid rgba(34,32,28,0);
+    transition:border-color .3s ease;
+  }
+  .card:hover .img-wrap::after{
+    border-color:var(--accent);
+  }
+
+  .card-info{
+    padding:14px 16px 18px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:10px;
+  }
+  .card-info .num{
+    font-family:'Playfair Display',serif;
+    font-style:italic;
+    color:var(--accent);
+    font-size:.85rem;
+  }
+  .card-info h3{
+    font-family:'Playfair Display',serif;
+    font-weight:500;
+    font-size:1.05rem;
+    line-height:1.2;
+  }
+  .card-info .cat{
+    display:block;
+    margin-top:4px;
+    font-size:.68rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+
+  /* Lightbox */
+  .lightbox{
+    position:fixed;
+    inset:0;
+    background:rgba(34,32,28,.96);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .35s ease;
+    z-index:100;
+    padding:30px 20px;
+  }
+  .lightbox.open{opacity:1;pointer-events:auto;}
+  .lightbox-content{
+    position:relative;
+    max-width:920px;
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    transform:translateY(16px);
+    transition:transform .4s ease;
+  }
+  .lightbox.open .lightbox-content{transform:translateY(0);}
+  .lightbox img{
+    max-width:100%;
+    max-height:68vh;
+    border:6px solid var(--paper);
+    box-shadow:0 30px 70px rgba(0,0,0,.5);
+  }
+  .lightbox-caption{
+    margin-top:20px;
+    text-align:center;
+    color:var(--paper-2);
+  }
+  .lightbox-caption strong{
+    font-family:'Playfair Display',serif;
+    font-weight:500;
+    font-style:italic;
+    display:block;
+    font-size:1.3rem;
+    color:var(--paper);
+    margin-bottom:4px;
+  }
+  .lightbox-caption span{
+    font-size:.72rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--accent);
+  }
+
+  .lb-close, .lb-nav{
+    position:absolute;
+    background:transparent;
+    border:1px solid rgba(246,241,233,.35);
+    color:var(--paper);
+    width:44px;height:44px;
+    border-radius:50%;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.2rem;
+    font-family:'Playfair Display',serif;
+    transition:all .25s ease;
+    user-select:none;
+  }
+  .lb-close:hover, .lb-nav:hover{background:var(--accent);border-color:var(--accent);}
+  .lb-close{top:-58px;right:0;}
+  .lb-prev{left:-58px;top:50%;transform:translateY(-50%);}
+  .lb-next{right:-58px;top:50%;transform:translateY(-50%);}
+
+  @media (max-width:768px){
+    .lb-prev{left:2px;}
+    .lb-next{right:2px;}
+    .lb-close{top:2px;right:2px;}
+  }
+
+  .counter{
+    margin-top:14px;
+    font-size:.7rem;
+    letter-spacing:3px;
+    color:var(--ink-soft);
+    color:#a49b87;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="eyebrow">No. 01 — Visual Archive</span>
+  <h1>The Gallery Edition</h1>
+  <p>A quiet collection of moments, arranged by hand</p>
+</header>
+
+<div class="filters" id="filters"></div>
+<div class="gallery" id="gallery"></div>
+
+<div class="lightbox" id="lightbox">
+  <div class="lightbox-content">
+    <div class="lb-close" id="lbClose">✕</div>
+    <div class="lb-nav lb-prev" id="lbPrev">‹</div>
+    <div class="lb-nav lb-next" id="lbNext">›</div>
+    <img id="lbImg" src="" alt="">
+    <div class="lightbox-caption">
+      <strong id="lbTitle"></strong>
+      <span id="lbTag"></span>
+    </div>
+    <div class="counter" id="lbCounter"></div>
+  </div>
+</div>
+
+<script>
+  const images = [
+    { id: 1015, title: "Mountain River", category: "Nature" },
+    { id: 1016, title: "Foggy Forest", category: "Nature" },
+    { id: 1024, title: "Sea Cliffs", category: "Nature" },
+    { id: 1035, title: "Alpine Trail", category: "Nature" },
+    { id: 1041, title: "Snowy Peaks", category: "Nature" },
+    { id: 1060, title: "Woodland Path", category: "Nature" },
+    { id: 237,  title: "Golden Retriever", category: "Animals" },
+    { id: 219,  title: "Portrait Study", category: "People" },
+    { id: 338,  title: "City Rooftops", category: "Urban" },
+    { id: 1067, title: "Skyline Dusk", category: "Urban" },
+    { id: 160,  title: "Downtown Lights", category: "Urban" },
+    { id: 1074, title: "Curious Fox", category: "Animals" },
+    { id: 1084, title: "Wild Horses", category: "Animals" },
+    { id: 91,   title: "Street Portrait", category: "People" },
+    { id: 177,  title: "Candid Smile", category: "People" },
+    { id: 1080, title: "Desert Dunes", category: "Nature" }
+  ];
+
+  const heights = [320, 400, 260, 360, 300, 420, 280, 340];
+
+  const gallery = document.getElementById('gallery');
+  const filtersEl = document.getElementById('filters');
+  const categories = ["All", ...new Set(images.map(i => i.category))];
+
+  let activeFilter = "All";
+  let currentIndex = 0;
+
+  function imgUrl(id, w, h){
+    return `https://picsum.photos/id/${id}/${w}/${h}`;
+  }
+
+  function renderFilters(){
+    filtersEl.innerHTML = categories.map(cat =>
+      `<button class="filter-btn ${cat === activeFilter ? 'active' : ''}" data-cat="${cat}">${cat}</button>`
+    ).join('');
+
+    filtersEl.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.cat;
+        renderFilters();
+        renderGallery();
+      });
+    });
+  }
+
+  function renderGallery(){
+    gallery.innerHTML = images.map((img, idx) => {
+      const visible = activeFilter === "All" || img.category === activeFilter;
+      const h = heights[idx % heights.length];
+      return `
+        <div class="card ${visible ? '' : 'hidden'}" data-index="${idx}" style="animation-delay:${(idx % 8) * 0.06}s">
+          <div class="img-wrap">
+            <img src="${imgUrl(img.id, 500, h)}" alt="${img.title}" loading="lazy">
+          </div>
+          <div class="card-info">
+            <div>
+              <h3>${img.title}</h3>
+              <span class="cat">${img.category}</span>
+            </div>
+            <span class="num">${String(idx + 1).padStart(2,'0')}</span>
+          </div>
+        </div>`;
+    }).join('');
+
+    gallery.querySelectorAll('.card').forEach(card => {
+      card.addEventListener('click', () => openLightbox(parseInt(card.dataset.index)));
+    });
+  }
+
+  function visibleIndices(){
+    return images
+      .map((img, idx) => ({ img, idx }))
+      .filter(o => activeFilter === "All" || o.img.category === activeFilter)
+      .map(o => o.idx);
+  }
+
+  const lightbox = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lbImg');
+  const lbTitle = document.getElementById('lbTitle');
+  const lbTag = document.getElementById('lbTag');
+  const lbCounter = document.getElementById('lbCounter');
+
+  function openLightbox(idx){
+    currentIndex = idx;
+    updateLightbox();
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox(){
+    lightbox.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function updateLightbox(){
+    const img = images[currentIndex];
+    lbImg.src = imgUrl(img.id, 900, 650);
+    lbImg.alt = img.title;
+    lbTitle.textContent = img.title;
+    lbTag.textContent = img.category;
+
+    const vis = visibleIndices();
+    const pos = vis.indexOf(currentIndex) + 1;
+    lbCounter.textContent = `${String(pos).padStart(2,'0')} — ${String(vis.length).padStart(2,'0')}`;
+  }
+
+  function step(dir){
+    const vis = visibleIndices();
+    let pos = vis.indexOf(currentIndex);
+    pos = (pos + dir + vis.length) % vis.length;
+    currentIndex = vis[pos];
+    updateLightbox();
+  }
+
+  document.getElementById('lbClose').addEventListener('click', closeLightbox);
+  document.getElementById('lbPrev').addEventListener('click', () => step(-1));
+  document.getElementById('lbNext').addEventListener('click', () => step(1));
+  lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+
+  document.addEventListener('keydown', (e) => {
+    if (!lightbox.classList.contains('open')) return;
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowRight') step(1);
+    if (e.key === 'ArrowLeft') step(-1);
+  });
+
+  renderFilters();
+  renderGallery();
+</script>
+
+</body>
+</html>
